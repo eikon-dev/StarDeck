@@ -169,11 +169,11 @@ export default function TaskCard({
             aria-checked={done}
             aria-label={done ? 'Снять отметку' : 'Отметить выполненной'}
             onClick={onToggle}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl outline-none active:scale-90 focus-visible:ring-2"
+            className="grid h-11 w-11 shrink-0 transition-transform duration-100 place-items-center rounded-2xl outline-none active:scale-90"
             style={{ ['--tw-ring-color' as string]: accent(tone) }}
           >
             <span
-              className="grid place-items-center transition-transform duration-100 focus-visible:ring-2"
+              className="grid place-items-center focus-visible:ring-2"
               style={
                 done
                   ? {
