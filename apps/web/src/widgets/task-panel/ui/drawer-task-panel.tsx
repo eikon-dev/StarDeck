@@ -21,7 +21,7 @@ export default function DrawerTaskPanel() {
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/40" />
-        <Drawer.Content className="h-[100svh] fixed bottom-0 right-0 left-0 flex justify-center items-end">
+        <Drawer.Content className="h-[100svh] fixed bottom-0 right-0 left-0 flex justify-center items-end outline-none">
           <Drawer.Title className="sr-only">Task Panel</Drawer.Title>
           <div className="flex flex-col items-center w-full h-full">
             <motion.div
