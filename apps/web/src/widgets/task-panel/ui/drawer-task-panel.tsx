@@ -2,20 +2,29 @@
 
 import { Drawer } from 'vaul';
 import TaskPanel from '@/widgets/task-panel/ui/task-panel';
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 
-const snapPoints = [0.05, 0.8];
+export const SNAP_POINTS = [0.05, 0.8];
 
-export default function DrawerTaskPanel() {
-  const [snap, setSnap] = useState<number | string | null>(snapPoints[0]);
-  const isOpen = snap === snapPoints[0];
+export type Snap = number | string | null;
+
+interface DrawerTaskPanelProps {
+  snap: Snap;
+  setSnap: (snap: Snap) => void;
+}
+
+export default function DrawerTaskPanel({
+  snap,
+  setSnap,
+}: DrawerTaskPanelProps) {
+  const isCollapsed = snap === SNAP_POINTS[0];
 
   return (
     <Drawer.Root
       open={true}
+      modal={false}
       dismissible={false}
-      snapPoints={snapPoints}
+      snapPoints={SNAP_POINTS}
       activeSnapPoint={snap}
       setActiveSnapPoint={setSnap}
     >
@@ -27,9 +36,9 @@ export default function DrawerTaskPanel() {
             <motion.div
               className="pb-2 pointer-events-none "
               animate={{
-                rotate: isOpen ? 180 : 0,
-                y: isOpen ? -4 : 0,
-                opacity: isOpen ? 0.9 : 0.15,
+                rotate: isCollapsed ? 180 : 0,
+                y: isCollapsed ? -4 : 0,
+                opacity: isCollapsed ? 0.9 : 0.15,
               }}
               transition={{
                 type: 'spring',

@@ -3,10 +3,8 @@
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
 } from '@/shared/ui/components/glass/card';
-import { Button } from '@/shared/ui/components/glass/button';
 
 import { useRef, useState } from 'react';
 import Picker from '@/shared/ui/picker';
@@ -115,7 +113,7 @@ export default function TaskPanel() {
 
               return (
                 <div key={c.key} className="w-full flex-shrink-0">
-                  <div className="flex flex-col gap-4 px-1">
+                  <div className="flex flex-col gap-4 px-1 pb-28">
                     {catTasks.map((t, i) => (
                       <TaskCard
                         key={t.id}
@@ -135,24 +133,6 @@ export default function TaskPanel() {
           </motion.div>
         </div>
       </CardContent>
-      <CardFooter className="flex justify-center mt-auto">
-        <Button className="w-16 h-16">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="size-8 text-white"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 4.5v15m7.5-7.5h-15"
-            />
-          </svg>
-        </Button>
-      </CardFooter>
     </Card>
   );
 }
