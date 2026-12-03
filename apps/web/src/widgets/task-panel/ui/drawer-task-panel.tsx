@@ -3,6 +3,7 @@
 import { Drawer } from 'vaul';
 import TaskPanel from '@/widgets/task-panel/ui/task-panel';
 import { motion } from 'framer-motion';
+import type { Ref } from 'react';
 
 export const SNAP_POINTS = [0.05, 0.8];
 
@@ -11,11 +12,14 @@ export type Snap = number | string | null;
 interface DrawerTaskPanelProps {
   snap: Snap;
   setSnap: (snap: Snap) => void;
+  /** Ссылка на контейнер drawer — по ней снаружи читают его положение */
+  contentRef?: Ref<HTMLDivElement>;
 }
 
 export default function DrawerTaskPanel({
   snap,
   setSnap,
+  contentRef,
 }: DrawerTaskPanelProps) {
   const isCollapsed = snap === SNAP_POINTS[0];
 
@@ -30,7 +34,10 @@ export default function DrawerTaskPanel({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/40" />
-        <Drawer.Content className="h-[100svh] fixed bottom-0 right-0 left-0 flex justify-center items-end outline-none">
+        <Drawer.Content
+          ref={contentRef}
+          className="h-[100svh] fixed bottom-0 right-0 left-0 flex justify-center items-end outline-none"
+        >
           <Drawer.Title className="sr-only">Task Panel</Drawer.Title>
           <div className="flex flex-col items-center w-full h-full">
             <motion.div
