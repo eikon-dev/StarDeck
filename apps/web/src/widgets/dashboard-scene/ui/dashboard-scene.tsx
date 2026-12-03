@@ -10,6 +10,13 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/shared/lib/utils';
 
+/** Насколько «+» поднят над шевроном, пока панель свёрнута */
+const FAB_LIFT = 96;
+
+/** Кривая и длительность vaul (TRANSITIONS в vaul 1.1.2) — кнопка едет в одном ритме с панелью */
+const DRAWER_EASE = [0.32, 0.72, 0, 1] as const;
+const DRAWER_DURATION = 0.5;
+
 export default function DashboardScene() {
   // Состояние drawer поднято сюда: его читают и панель, и кнопка «+»
   const [snap, setSnap] = useState<Snap>(SNAP_POINTS[0]);
@@ -43,21 +50,27 @@ export default function DashboardScene() {
           if (!isExpanded) setSnap(SNAP_POINTS[1]);
         }}
         className={cn(
-          'fixed inset-x-0 z-50 mx-auto grid size-16 place-items-center rounded-full border bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
-          isExpanded && 'backdrop-blur-md',
+          'group fixed inset-x-0 z-50 mx-auto grid size-16 place-items-center rounded-full border bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
+          'transition-[background-color,border-color] duration-300',
+          isExpanded
+            ? 'border-white/25 bg-white/10 backdrop-blur-md'
+            : // В покое — приглушённая. hover: в Tailwind v4 срабатывает только на устройствах с курсором
+              'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/10 hover:backdrop-blur-md',
         )}
-        animate={{
-          backgroundColor: isExpanded
-            ? 'rgba(255, 255, 255, 0.10)'
-            : 'rgba(255, 255, 255, 0)',
-          borderColor: isExpanded
-            ? 'rgba(255, 255, 255, 0.25)'
-            : 'rgba(255, 255, 255, 0)',
-        }}
+        animate={{ y: isExpanded ? 0 : -FAB_LIFT }}
         whileTap={{ scale: 0.9 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+        transition={{
+          y: { duration: DRAWER_DURATION, ease: DRAWER_EASE },
+          scale: { type: 'spring', stiffness: 400, damping: 20 },
+        }}
       >
-        <Plus className="size-8 text-white" strokeWidth={1.5} />
+        <Plus
+          className={cn(
+            'size-8 text-white transition-opacity duration-300',
+            isExpanded ? 'opacity-100' : 'opacity-50 group-hover:opacity-100',
+          )}
+          strokeWidth={1.5}
+        />
       </motion.button>
     </motion.div>
   );
