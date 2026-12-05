@@ -6,10 +6,16 @@ import {
   CardHeader,
 } from '@/shared/ui/components/glass/card';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Picker from '@/shared/ui/picker';
 import TaskCard from '@/features/task-card/ui/task-card';
-import { motion } from 'framer-motion';
+import {
+  animate,
+  motion,
+  useDragControls,
+  useMotionValue,
+  type PanInfo,
+} from 'framer-motion';
 
 const CATEGORIES = [
   { key: 'DISCIPLINE', label: 'Дисциплина' },
@@ -17,6 +23,11 @@ const CATEGORIES = [
   { key: 'LONG_TERM', label: 'Долговременные' },
   { key: 'QUEUE', label: 'Очередь' },
 ] as const;
+
+/** Пружина докатывания ленты до категории — та же, что была у старой анимации */
+const PAGE_SPRING = { type: 'spring', stiffness: 260, damping: 30 } as const;
+/** На сколько секунд вперёд «продлеваем» бросок по его скорости, чтобы короткий резкий свайп перелистывал */
+const FLICK_PROJECTION = 0.2;
 
 export default function TaskPanel() {
   const [tasks, setTasks] = useState([
@@ -68,8 +79,62 @@ export default function TaskPanel() {
   const toggle = (id: number) =>
     setTasks((p) => p.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
 
-  const touchStartX = useRef(0);
   const [activeItem, setActiveItem] = useState(0);
+
+  // Источник правды для движения ленты: смещение в пикселях. Палец двигает его напрямую,
+  // без перерисовки React; activeItem меняется только когда лента «решила», где остановиться
+  const x = useMotionValue(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [pageWidth, setPageWidth] = useState(0);
+
+  // Ширина страницы нужна в пикселях: drag работает в пикселях, а не в процентах
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setPageWidth(entry.contentRect.width),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Докатываемся до активной категории: после свайпа, после клика в Picker, после ресайза
+  useEffect(() => {
+    if (!pageWidth) return;
+    const controls = animate(x, -activeItem * pageWidth, PAGE_SPRING);
+    return () => controls.stop();
+  }, [activeItem, pageWidth, x]);
+
+  // Дробный индекс для Picker: смещение ленты, переведённое в «категории».
+  // Picker читает его и двигает подписи вместе с пальцем
+  const position = useMotionValue(0);
+  useEffect(() => {
+    if (!pageWidth) return;
+    const sync = (v: number) => position.set(-v / pageWidth);
+    sync(x.get());
+    return x.on('change', sync);
+  }, [pageWidth, x, position]);
+
+  // Свайп можно начать и с Picker: он передаёт нажатие ленте
+  const dragControls = useDragControls();
+
+  const handleDragEnd = (_: unknown, info: PanInfo) => {
+    if (!pageWidth) return;
+    const projected = x.get() + info.velocity.x * FLICK_PROJECTION;
+    const nearest = Math.round(-projected / pageWidth);
+    // Не больше одной категории за свайп, даже при очень сильном броске
+    const next = Math.min(
+      Math.max(nearest, activeItem - 1, 0),
+      activeItem + 1,
+      CATEGORIES.length - 1,
+    );
+    if (next === activeItem) {
+      // Категория не сменилась — эффект не сработает, возвращаем ленту сами
+      animate(x, -activeItem * pageWidth, PAGE_SPRING);
+    } else {
+      setActiveItem(next);
+    }
+  };
 
   return (
     <Card
@@ -79,32 +144,30 @@ export default function TaskPanel() {
         blur: 30,
         transparency: 0.1,
       }}
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches[0].clientX;
-      }}
-      onTouchEnd={(e) => {
-        const diff = touchStartX.current - e.changedTouches[0].clientX;
-        if (diff > 50) {
-          setActiveItem((prev) => Math.min(prev + 1, CATEGORIES.length - 1));
-        }
-        if (diff < -50) {
-          setActiveItem((prev) => Math.max(prev - 1, 0));
-        }
-      }}
     >
       <CardHeader>
         <Picker
           activeItem={activeItem}
           setActiveItem={setActiveItem}
           items={CATEGORIES.map((c) => c.label)}
+          position={position}
+          onSwipeStart={(e) => dragControls.start(e)}
         />
       </CardHeader>
       <CardContent>
-        <div className="overflow-hidden w-full">
+        <div ref={viewportRef} className="overflow-hidden w-full">
           <motion.div
             className="flex"
-            animate={{ x: `-${activeItem * 100}%` }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+            style={{ x }}
+            drag="x"
+            dragControls={dragControls}
+            dragDirectionLock
+            dragMomentum={false}
+            dragConstraints={{
+              left: -(CATEGORIES.length - 1) * pageWidth,
+              right: 0,
+            }}
+            onDragEnd={handleDragEnd}
           >
             {CATEGORIES.map((c) => {
               const catTasks = tasks.filter((t) => t.category === c.key);
